@@ -1,10 +1,13 @@
 const rhino = document.getElementById('rhino');
 const bubble = document.getElementById('speechBubble');
 const beep = document.getElementById('beepSound');
+const container = document.querySelector('.container');
 
 let reminderMessages = ["Drink water 💧", "You ❤️ SJ"];
 let reminderIndex = 0;
 let lastTap = 0;
+let isDragging = false;
+let offsetX, offsetY;
 
 // Blink every 4–8 seconds
 setInterval(() => {
@@ -18,8 +21,59 @@ setInterval(() => {
     setTimeout(() => rhino.classList.remove('wag'), 500);
 }, 8000);
 
-// Tap & double tap detection
-rhino.addEventListener('click', () => {
+// --- DRAG HANDLERS ---
+function startDrag(e) {
+    isDragging = true;
+    const rect = container.getBoundingClientRect();
+
+    if (e.type.startsWith('touch')) {
+        offsetX = e.touches[0].clientX - rect.left;
+        offsetY = e.touches[0].clientY - rect.top;
+    } else {
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+    }
+}
+
+function onDrag(e) {
+    if (!isDragging) return;
+    e.preventDefault();
+
+    let clientX, clientY;
+    if (e.type.startsWith('touch')) {
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+    } else {
+        clientX = e.clientX;
+        clientY = e.clientY;
+    }
+
+    // Move container
+    container.style.left = (clientX - offsetX) + 'px';
+    container.style.top = (clientY - offsetY) + 'px';
+    container.style.right = 'auto';
+    container.style.bottom = 'auto';
+    container.style.position = 'fixed';
+}
+
+function endDrag() {
+    isDragging = false;
+}
+
+// Attach mouse & touch events for dragging
+container.addEventListener('mousedown', startDrag);
+container.addEventListener('touchstart', startDrag, { passive: false });
+
+document.addEventListener('mousemove', onDrag);
+document.addEventListener('touchmove', onDrag, { passive: false });
+
+document.addEventListener('mouseup', endDrag);
+document.addEventListener('touchend', endDrag);
+
+// --- TAP / DOUBLE TAP DETECTION ---
+rhino.addEventListener('click', (e) => {
+    if (isDragging) return; // avoid triggering click when dragging
+
     let now = Date.now();
     if (now - lastTap < 300) {
         // Double-tap → Reminder
